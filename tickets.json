@@ -1,0 +1,42 @@
+{
+  "Zugang": [
+    "Passwort vergessen und Konto gesperrt",
+    "Login scheitert nach Passwortwechsel",
+    "Anmeldung nicht möglich Benutzer gesperrt",
+    "Passwort zurücksetzen",
+    "MFA Code kommt nicht an",
+    "Zugriff auf Ordner verweigert Berechtigung fehlt",
+    "Konto entsperren",
+    "Authentifizierung mit neuem Handy schlägt fehl"
+  ],
+  "Netzwerk": [
+    "VPN Verbindung bricht ständig ab",
+    "WLAN verbindet sich nicht",
+    "Internet ist langsam",
+    "Netzwerk nicht erreichbar",
+    "LAN Kabel ohne Verbindung",
+    "VPN Tunnel getrennt",
+    "WLAN Empfang schlecht im Büro",
+    "Internet fällt aus"
+  ],
+  "Hardware": [
+    "Monitor bleibt schwarz",
+    "Laptop startet nicht",
+    "Drucker druckt keine Seiten",
+    "Tastatur reagiert nicht",
+    "Maus defekt",
+    "Bildschirm flackert",
+    "Akku lädt nicht mehr",
+    "Headset Mikrofon ohne Ton"
+  ],
+  "Software": [
+    "Excel stürzt beim Öffnen ab",
+    "Outlook empfängt keine Mails",
+    "Teams startet nicht",
+    "Word hängt beim Speichern",
+    "Update lässt sich nicht installieren",
+    "Software Lizenz abgelaufen",
+    "Programm reagiert nicht",
+    "App zeigt Fehlermeldung"
+  ]
+}

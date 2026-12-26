@@ -41,3 +41,7 @@ test("Identical evidence never resolves ties by insertion order", () => {
 test("Only matching terms appear in the explanation", () => {
   assert.deepEqual(predict("WLAN Empfang?").ranking[0].matches.sort(), ["empfang","wlan"]);
 });
+
+test("Python and offline models use identical training examples", () => {
+  assert.deepEqual(training, require("./tickets.json"));
+});
