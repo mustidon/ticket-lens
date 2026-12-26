@@ -2,7 +2,9 @@
 
 A small, explainable classifier for German IT support tickets. It suggests **one of four teams** or leaves the decision to a human. No backend, API key or external model.
 
-**Try it:** [Download the project](https://github.com/mustidon/ticket-lens/archive/refs/heads/main.zip), unzip it and open `index.html` in a modern browser. Keep `classifier.js` next to it.
+**[Try the live demo](https://mustidon.github.io/ticket-lens/)**
+
+**Offline:** [Download the project](https://github.com/mustidon/ticket-lens/archive/refs/heads/main.zip), unzip it and open `index.html` in a modern browser. Keep `classifier.js` next to it.
 
 | Try this | Expected | Why |
 | --- | --- | --- |
