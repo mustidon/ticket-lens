@@ -38,6 +38,18 @@ python -m uvicorn api:app
 
 Open [the interactive API docs](http://127.0.0.1:8000/docs) and try **POST /predict** with `{"text":"Druckerproblem"}`. Expect Hardware via the character model. For `{"text":"VPN und Drucker"}`, expect a null team and an ambiguous review reason. Send 1–500 trimmed characters. The API returns example matches and scores, never a calibrated probability. The public demo does not contact this service.
 
+## Review a prediction locally
+
+Run `docker compose up --build --wait` instead of starting Python manually. Open [Swagger UI](http://127.0.0.1:8000/docs) and choose **Try it out** on each endpoint:
+
+1. **POST /predict** with `{"text":"VPN und Drucker"}`. The classifier leaves the decision open.
+2. **PUT /feedback/{review_id}** with ID `7845e21d-4025-49bb-b478-370b028ecace` and body `{"text":"VPN und Drucker","team":"Hardware"}`. Imagine a reviewer verified the printer is faulty. Use a fresh random UUID per ticket; repeating an ID replaces its review.
+3. **GET /feedback/stats** returns `{"total":1,"confirmed":0,"corrected":0,"manual":1}` on a fresh database. Manual means the model abstained. Try another ID with a clear VPN request to compare.
+
+The server recomputes the suggestion at review time and saves only the UUID, team labels, model type and review reason in SQLite. Feedback does not retrain the classifier. These counts describe the reviewed subset only. Use fictional examples and keep this unauthenticated service local. The public browser demo stays offline and has no access to the database.
+
+`docker compose down` keeps the volume; `docker compose down -v` deletes local reviews. Without Docker, the database defaults to `feedback.sqlite3` in the working directory (override with `TICKET_DB`).
+
 ## Why two models?
 
 The word model misses German compounds. A character model (3–5 character sequences within word boundaries) recognizes them, but can overweight a long term like “Drucker” compared with “VPN”. The hybrid keeps close word votes open for review and only tries character matching when the word score is weak. Both Python models use scikit-learn TF-IDF and ignore out-of-vocabulary features, unlike the browser's custom scoring.

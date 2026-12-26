@@ -1,10 +1,14 @@
 """Experimental German ticket routing. No ticket text is persisted."""
 import json
+import os
 import re
+import sqlite3
+from contextlib import closing, contextmanager
+from uuid import UUID
 import unicodedata
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from sklearn.feature_extraction.text import TfidfVectorizer
 from typing import Annotated
@@ -69,3 +73,42 @@ characters = Router()
 def predict(ticket: Ticket):
     """Suggest a team or return null and explain why review is needed."""
     return route(ticket.text)
+
+
+class Feedback(Ticket):
+    team: str
+
+
+@contextmanager
+def database():
+    path = os.getenv("TICKET_DB", "feedback.sqlite3")
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("""CREATE TABLE IF NOT EXISTS reviews (
+            id TEXT PRIMARY KEY, suggested TEXT, selected TEXT NOT NULL,
+            model TEXT NOT NULL, reason TEXT
+        )""")
+        yield db
+
+
+@app.put("/feedback/{review_id}")
+def review(review_id: UUID, feedback: Feedback):
+    """Reuse the same UUID to correct a review. Only routing metadata is stored."""
+    if feedback.team not in DATA:
+        raise HTTPException(422, detail={"allowed_teams": list(DATA)})
+    result = route(feedback.text)
+    with database() as db:
+        db.execute("""INSERT INTO reviews VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET suggested=excluded.suggested,
+            selected=excluded.selected, model=excluded.model, reason=excluded.reason""",
+            (str(review_id), result["team"], feedback.team, result["model"], result["review_reason"]))
+    return {"suggested": result["team"], "selected": feedback.team}
+
+
+@app.get("/feedback/stats")
+def stats():
+    """Counts for reviewed examples only, not a model accuracy estimate."""
+    with database() as db:
+        row = db.execute("""SELECT COUNT(*), COUNT(*) FILTER (WHERE suggested = selected),
+            COUNT(*) FILTER (WHERE suggested <> selected),
+            COUNT(*) FILTER (WHERE suggested IS NULL) FROM reviews""").fetchone()
+    return dict(zip(("total", "confirmed", "corrected", "manual"), row))

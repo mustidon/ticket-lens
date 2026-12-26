@@ -20,3 +20,22 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest -v
       - run: python evaluate.py
+  persistence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Save feedback and recreate the container
+        run: |
+          docker compose up --build --wait
+          curl -fsS -X PUT http://127.0.0.1:8000/feedback/7845e21d-4025-49bb-b478-370b028ecace \
+            -H 'Content-Type: application/json' -d '{"text":"VPN bricht ab","team":"Netzwerk"}'
+          docker compose down
+          docker compose up --wait
+          curl -fsS http://127.0.0.1:8000/feedback/stats | jq -e '.confirmed == 1 and .total == 1'
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v
