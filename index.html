@@ -1,123 +1,13 @@
 <!doctype html>
 <html lang="de">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ticket Lens · IT-Support</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#f4f6fa;color:#172541;font:16px/1.5 system-ui,sans-serif}
-main{width:min(100% - 36px,1020px);margin:auto}
-header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-header{height:84px;border-bottom:1px solid #d5dce7;font-size:21px;letter-spacing:-.7px}
-small,footer,summary{font-size:13px;color:#51627b;letter-spacing:0}
-header small{color:#12644f;background:#def4eb;padding:6px 12px;border-radius:20px}
-svg{vertical-align:middle;margin-right:8px}
-h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.05em;line-height:1.12;margin:46px 0 12px}
-p{margin:0 0 28px;color:#506078}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-section{background:white;border:1px solid #dde3ee;border-radius:20px;padding:28px;box-shadow:0 5px 16px #2c436508;min-width:0}
-label,.tag{font:bold 12px monospace;letter-spacing:1.2px;color:#51627b}
-textarea{display:block;width:100%;margin:16px 0 12px;background:#fafbfe;border:1px solid #bcc8dd;border-radius:12px;padding:18px;font:inherit;color:inherit;resize:vertical;min-height:145px}
-button{border:1px solid #d8dfeb;border-radius:9px;padding:8px 12px;background:white;color:#314566;cursor:pointer;font:500 14px system-ui}
-button:hover{background:#edf1ff}
-button:focus-visible,textarea:focus{outline:3px solid #8aafff}
-#run{width:100%;margin:18px 0 22px;background:#344ee6;color:white;border:0;padding:14px;font-weight:bold;font-size:16px}
-#run:hover{background:#283ec4}
-#examples{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-h2{font-size:30px;letter-spacing:-1px;margin:12px 0 5px;color:#2544ce}
-#why{font-size:15px;min-height:46px}
-.bar{display:grid;grid-template-columns:86px 1fr 45px;align-items:center;font-size:14px;gap:10px;margin:14px 0;font-variant-numeric:tabular-nums}
-.bar span{text-align:right}
-meter{width:100%;height:14px;border:0;background:none}
-meter::-webkit-meter-bar{background:#edf0f7;border:0}
-meter::-webkit-meter-optimum-value{background:#415bec;border-radius:9px}
-aside{padding:14px 16px;background:#f2f5fc;border-radius:10px;font-size:14px;margin-top:22px}
-details{margin:22px 0;padding:15px 0;border-bottom:1px solid #d5dce7}
-summary{cursor:pointer;font-weight:600}
-details p{font-size:14px;margin:12px 0}
-footer{padding-bottom:30px;flex-wrap:wrap}
-a{color:#344aca}
-@media(max-width:740px){.grid{grid-template-columns:1fr}section{padding:20px}h1{margin-top:25px}header{height:70px}}
-</style>
-<main>
-<header><b><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#344ee6"/><path d="M7 10h16M7 16h10M7 22h6" stroke="white" stroke-width="3"/><circle cx="23" cy="21" r="4" fill="#98f1cf"/></svg>Ticket Lens</b><small>● Lokal im Browser</small></header>
-<h1>Welches Team ist zuständig?</h1>
-<p>Beschreibe ein IT-Problem oder wähle ein Beispiel. Die Demo schlägt ein Team vor und zeigt dir, warum.</p>
-<div class="grid">
-<section>
-<div class="row"><label for="ticket">01 / ANFRAGE</label><small id="count"></small></div>
-<textarea id="ticket" maxlength="500" placeholder="Was funktioniert nicht?" autocomplete="off"></textarea>
-<div class="row"><small>Es wird kein Ticket versendet.</small><button id="clear">Leeren</button></div>
-<button id="run">Ticket analysieren &nbsp; →</button>
-<small>Beispiele zum Ausprobieren</small><div id="examples"></div>
-</section>
-<section aria-live="polite"><div class="tag">02 / EMPFEHLUNG</div>
-<h2 id="team"></h2><p id="why"></p>
-<small>Textähnlichkeit je Team</small><div id="bars"></div><aside id="evidence"></aside>
-</section></div>
-<details><summary>Wie kommt die Empfehlung zustande?</summary>
-<p>Ticket Lens vergleicht deine Wörter mit 32 erfundenen Tickets. Seltene Begriffe zählen stärker. Pro Team zählt der ähnlichste Fall. Die Balken zeigen Textähnlichkeit, keine Wahrscheinlichkeit.</p>
-<p>Unter 30 % Ähnlichkeit oder bei weniger als 14 Prozentpunkten Abstand zum zweiten Team bleibt die Entscheidung offen. Das Modell erkennt keine Verneinungen und kann bei unbekannten Formulierungen falsch liegen.</p></details>
-<footer>Ticket Lens · TF-IDF + 1-NN<a href="https://github.com/mustidon/ticket-lens">Quellcode auf GitHub ↗</a></footer>
-</main>
-<script src="classifier.js"></script>
-<script>
-const el = id => document.getElementById(id);
-const input = el("ticket");
-function render(analyze) {
-  const ready = Boolean(input.value.trim());
-  el("count").textContent = input.value.length + " / 500";
-  el("run").disabled = !ready;
-  el("bars").replaceChildren();
-  el("evidence").hidden = true;
-  el("team").style.color = "";
-  if (!ready || !analyze) {
-    el("team").textContent = ready ? "Bereit zur Analyse" : "Noch keine Anfrage";
-    el("why").textContent = ready ? "Starte die Analyse für den geänderten Text." : "Schreib einen kurzen Text oder wähle ein Beispiel.";
-    return;
-  }
-  const {team, reason, ranking} = predict(input.value);
-  const best = ranking[0];
-  el("team").textContent = team || "Manuell prüfen";
-  if (!team) el("team").style.color = "#975100";
-  el("why").textContent = reason || "Gemeinsame Begriffe: " + best.matches.join(", ");
-  for (const result of ranking) {
-    const row = document.createElement("div");
-    row.className = "bar";
-    const bar = document.createElement("meter");
-    bar.value = result.score;
-    bar.setAttribute("aria-label", result.team);
-    const value = document.createElement("span");
-    value.textContent = Math.round(result.score * 100) + " %";
-    row.append(result.team, bar, value);
-    el("bars").append(row);
-  }
-  el("evidence").hidden = false;
-  el("evidence").textContent = !best.score ? "Keine gemeinsamen Begriffe gefunden." :
-    team ? "Ähnlichster Fall: „" + best.example + "“" :
-    "Rückfrage: Was genau funktioniert nicht und welche Fehlermeldung erscheint?";
-}
-function show(text) {
-  input.value = text;
-  render(true);
-}
-const examples = {
-  "VPN": "Meine VPN-Verbindung bricht ständig ab.",
-  "Anmeldung": "Mein Konto wurde gesperrt.",
-  "Drucker": "Drucker druckt nicht.",
-  "Excel": "Excel stürzt ab.",
-  "Mehrdeutig": "VPN und Drucker",
-  "Unbekannt": "Wo beantrage ich Urlaub?"
-};
-for (const [label, text] of Object.entries(examples)) {
-  const button = document.createElement("button");
-  button.textContent = label;
-  button.onclick = () => show(text);
-  el("examples").append(button);
-}
-input.oninput = () => render(false);
-el("run").onclick = () => render(true);
-el("clear").onclick = () => { show(""); input.focus(); };
-show(examples.VPN);
-</script>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ticket Lens · Service Desk</title>
+    <link rel="stylesheet" href="./desk.css" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script src="./desk.js"></script>
+  </body>
 </html>

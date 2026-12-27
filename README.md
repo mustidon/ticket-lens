@@ -1,10 +1,37 @@
-# Ticket Lens
+# Ticket Lens 2.0 · IT service desk
 
-A small, explainable classifier for German IT support tickets. It suggests **one of four teams** or leaves the decision to a human. The browser demo runs offline. An optional Python API compares three routing strategies using the same synthetic tickets.
+**[Open the interactive dashboard](https://mustidon.github.io/ticket-lens/)** · [Original classifier](https://mustidon.github.io/ticket-lens/classic.html) · [v1 snapshot](https://github.com/mustidon/ticket-lens/tree/archive/v1.0)
 
-**[Try the live demo](https://mustidon.github.io/ticket-lens/)**
+Who should handle “VPN und Drucker”? An automated guess can send a ticket to the wrong queue. This prototype shows the two closest teams and defers the decision when the evidence is weak or conflicting.
 
-**Offline:** [Download the project](https://github.com/mustidon/ticket-lens/archive/refs/heads/main.zip), unzip it and open `index.html` in a modern browser. Keep `classifier.js` next to it.
+### Try it in a minute
+
+1. Select **Neues Ticket** → **VPN und Drucker**. Compare the similarity scores. The request stays in **Prüfung**.
+2. Suppose the printer is faulty. Assign **Hardware**, save and search by ID. Reopen it and select **Gelöst**.
+3. Return to **Übersicht**. Click the resolved count to check the list. Switch DE/EN or reset the demo in the footer.
+
+The sample queue contains 78 synthetic tickets. The chart counts arrivals by local calendar day; team and status totals cover the entire queue. High priority counts unresolved tickets only. Priorities are editable keyword suggestions, **not** predictions. The model understands German examples only.
+
+### Two modes, one React + TypeScript UI
+
+| | GitHub Pages | Local Docker stack |
+|---|---|---|
+| Data | Browser localStorage, resettable | Empty PostgreSQL queue, named volume |
+| Access | Viewer toggle for demonstration | Read locally; writes require a bearer key |
+| Suggestion | Bundled word model | Same UI model; separate hybrid scikit-learn experiment via /predict |
+
+**Local stack:** Set `DESK_KEY` to a private random value in your shell. Run `docker compose up --build --wait`, then open [the desk](http://127.0.0.1:8000/desk/) and enter that value in the footer to edit. Without a key the queue is read-only. Refresh to see other editors’ changes. Use fictional data only: the local database stores the ticket text, readers need no login, and the key is shared, not per-user identity. Keep this prototype on localhost. No employee or customer data.
+
+**Development:** Node 22, `npm ci`, `npm test`, `npm run build`. Open index.html with desk.js and desk.css beside it. Edit src/ and rebuild before committing; the generated assets let Pages serve the app without a separate build service. Run Python tests as below. Set TEST_DATABASE_URL only to a disposable PostgreSQL instance to include the concurrent-edit test.
+
+### Design decisions and acceptance checks
+
+- The public preview is isolated per browser. A recruiter can change status without affecting other visitors. The offline viewer toggle is not access control.
+- The API checks the editor key and validates status, priority, text length and team. Two editors opening version 1 cannot both update it: a conditional SQL update increments the version, and a stale save returns 409. See [integration tests](test_desk.py).
+- Keep classification independent of urgency. A high-priority mixed request still needs review. See [model tests](src/model.test.ts).
+- The original feedback experiment stores metadata separately from the service desk. A team change in the desk does not train a model or submit feedback.
+
+## Original classifier and experiments
 
 | Try this | Expected | Why |
 | --- | --- | --- |
@@ -17,7 +44,7 @@ A small, explainable classifier for German IT support tickets. It suggests **one
 1. [classifier.js](classifier.js) fits an in-memory nearest-neighbor model to 32 synthetic tickets, eight per team. It normalizes German text and weights unique terms using smoothed inverse document frequency.
 2. Each query is compared to all examples using cosine similarity. Unseen terms increase the query norm but add no matching evidence. Each team gets its best example's score.
 3. The classifier abstains if the top score is below 0.30 or the gap to the runner-up is below 0.14. These are demonstration thresholds, not calibrated probabilities.
-4. [index.html](index.html) displays the ranking and matching words or asks for more information. No tickets are stored or submitted.
+4. [classic.html](classic.html) displays the ranking and matching words or asks for more information. No tickets are stored or submitted.
 
 ## Verification
 
@@ -48,7 +75,7 @@ Run `docker compose up --build --wait` instead of starting Python manually. Open
 
 The server recomputes the suggestion at review time and saves only the UUID, team labels, model type and review reason in SQLite. Feedback does not retrain the classifier. These counts describe the reviewed subset only. Use fictional examples and keep this unauthenticated service local. The public browser demo stays offline and has no access to the database.
 
-`docker compose down` keeps the volume; `docker compose down -v` deletes local reviews. Without Docker, the database defaults to `feedback.sqlite3` in the working directory (override with `TICKET_DB`).
+`docker compose down` keeps the volume; `docker compose down -v` deletes local reviews and tickets. Without Docker, the database defaults to `feedback.sqlite3` in the working directory (override with `TICKET_DB`).
 
 ## Why two models?
 
@@ -63,3 +90,4 @@ Run `python -m unittest -v` and `python evaluate.py`. The latter compares decisi
 | Hybrid | 15 | 0 | 5 |
 
 One valid request still goes to review. These examples informed the fallback design, so the results are diagnostic, not an estimate of accuracy on new tickets.
+

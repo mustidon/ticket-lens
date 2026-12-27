@@ -8,6 +8,7 @@ from uuid import UUID
 import unicodedata
 from pathlib import Path
 
+from desk import router
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -54,7 +55,8 @@ class Ticket(BaseModel):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
-app = FastAPI(title="Ticket Lens", version="1.0")
+app = FastAPI(title="Ticket Lens", version="2.0")
+app.include_router(router)
 
 
 def route(text):

@@ -1,6 +1,12 @@
 services:
   api:
     build: .
+    environment:
+      DATABASE_URL: postgresql://lens:lens@db/lens
+      DESK_KEY: ${DESK_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
@@ -10,5 +16,18 @@ services:
       interval: 3s
       timeout: 5s
       retries: 15
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: lens
+      POSTGRES_PASSWORD: lens
+    volumes:
+      - tickets:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lens"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 volumes:
+  tickets:
   reviews:
