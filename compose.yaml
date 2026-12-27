@@ -3,6 +3,7 @@ services:
     build: .
     environment:
       DATABASE_URL: postgresql://lens:lens@db/lens
+      DESK_USERS: ${DESK_USERS:-}
       DESK_KEY: ${DESK_KEY:-}
     depends_on:
       db:

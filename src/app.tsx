@@ -1,3 +1,4 @@
+import Insights, { summary } from "./insights";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -34,7 +35,20 @@ const key = "ticket-lens-v2";
 function initial(): Item[] {
   if (remote) return [];
   try {
-    return JSON.parse(localStorage.getItem(key) || "null") ?? seed(Date.now());
+    const value = JSON.parse(localStorage.getItem(key) || "null");
+    return Array.isArray(value) &&
+      value.every(
+        (x) =>
+          x &&
+          Number.isInteger(x.id) &&
+          typeof x.text === "string" &&
+          teams.includes(x.team) &&
+          [0, 1, 2].includes(x.priority) &&
+          [0, 1, 2].includes(x.status) &&
+          Number.isFinite(x.created),
+      )
+      ? value
+      : seed(Date.now());
   } catch {
     return seed(Date.now());
   }
@@ -53,6 +67,10 @@ function App() {
     [error, err] = useState(""),
     [token, auth] = useState(""),
     [readOnly, ro] = useState(false);
+  const [account, login] = useState<{ name: string; role: string } | null>(
+    null,
+  );
+  const [secret, enter] = useState("");
   const modal = useRef<HTMLDialogElement>(null);
   const t = (de: string, eng: string) => (en ? eng : de);
   const labels = en
@@ -63,8 +81,8 @@ function App() {
     : ["Offen", "In Arbeit", "Gelöst"];
   const pri = en ? ["Low", "Normal", "High"] : ["Niedrig", "Normal", "Hoch"];
   const titles = en
-    ? ["Overview", "Tickets", "Developer"]
-    : ["Übersicht", "Tickets", "Entwickler"];
+    ? ["Overview", "Tickets", "Analytics", "Developer"]
+    : ["Übersicht", "Tickets", "Analyse", "Entwickler"];
   const name = (s: string) => labels[teams.indexOf(s)];
   const date = (n: number) =>
     new Date(n).toLocaleDateString(en ? "en-GB" : "de-DE", {
@@ -83,11 +101,29 @@ function App() {
     if (!remote) localStorage.setItem(key, JSON.stringify(rows));
     set(rows);
   }
-  async function load() {
+  async function load(value = token) {
     try {
-      const res = await fetch("/tickets");
+      const options = { headers: { Authorization: "Bearer " + value } };
+      const check = await fetch("/session", options);
+      if (check.status === 401) {
+        set([]);
+        auth("");
+        login(null);
+        err(value ? t("Zugangsschlüssel ungültig", "Invalid account key") : "");
+        return;
+      }
+      if (!check.ok) throw Error();
+      const user = await check.json();
+      if (value && user.name === "Guest" && user.role === "viewer") {
+        err(t("Zugangsschlüssel ungültig", "Invalid account key"));
+        return;
+      }
+      const res = await fetch("/tickets", options);
       if (!res.ok) throw Error();
       set(await res.json());
+      login(user);
+      auth(value);
+      enter("");
       err("");
     } catch {
       err("API offline");
@@ -109,7 +145,7 @@ function App() {
     if (edit) modal.current?.showModal();
     else modal.current?.close();
   }, [!!edit]);
-  const canEdit = remote ? !!token : !readOnly;
+  const canEdit = remote ? account?.role === "editor" : !readOnly;
   const open = (row?: Item) => {
     err("");
     show(
@@ -254,12 +290,63 @@ function App() {
         </div>
       </header>
       <main className="wrap">
+        {remote && (
+          <section className="account">
+            <ShieldCheck size={18} />
+            {account && (
+              <strong>
+                {account.name} ·{" "}
+                {account.role === "editor"
+                  ? t("Bearbeiten", "Editor")
+                  : t("Lesen", "Viewer")}
+              </strong>
+            )}
+            {token ? (
+              <button
+                disabled={busy}
+                onClick={() => {
+                  auth("");
+                  login(null);
+                  set([]);
+                  change(0);
+                  err("");
+                }}
+              >
+                {t("Abmelden", "Sign out")}
+              </button>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  wait(true);
+                  try {
+                    await load(secret);
+                  } finally {
+                    wait(false);
+                  }
+                }}
+              >
+                <input
+                  aria-label="Account key"
+                  placeholder={t("Zugangsschlüssel", "Account key")}
+                  autoComplete="off"
+                  type="password"
+                  value={secret}
+                  onChange={(e) => enter(e.target.value)}
+                />
+                <button disabled={busy || !secret}>
+                  {t("Anmelden", "Sign in")}
+                </button>
+              </form>
+            )}
+          </section>
+        )}
         <div className="row intro">
           <div>
             <small>IT SERVICE DESK</small>
             <h1>{titles[view]}</h1>
           </div>
-          {view !== 2 && canEdit && (
+          {view < 2 && canEdit && (
             <button className="primary" onClick={() => open()}>
               <Plus size={19} />
               {t("Neues Ticket", "New ticket")}
@@ -268,6 +355,13 @@ function App() {
         </div>
         {!edit && error && <p role="alert">{error}</p>}
         {view === 2 ? (
+          <Insights
+            items={list}
+            en={en}
+            names={labels}
+            select={(g) => change(1, -1, g)}
+          />
+        ) : view === 3 ? (
           <section className="about">
             <User />
             <h2>Mustafa Abdulkader</h2>
@@ -285,8 +379,8 @@ function App() {
             </h3>
             <p>
               {t(
-                "Bei „VPN und Drucker“ kommen zwei Teams infrage. Ticket Lens vergleicht die Anfrage mit 32 Beispielen und lässt die Entscheidung offen, wenn die Treffer zu ähnlich oder zu schwach sind. Probiere es mit einem neuen Ticket aus.",
-                "“VPN und Drucker” points to two teams. Ticket Lens compares German requests with 32 examples and defers weak or close matches. Try creating a ticket.",
+                "Bei „VPN und Drucker“ kommen zwei Teams infrage. Ticket Lens vergleicht die Anfrage mit 64 Beispielen und lässt die Entscheidung offen, wenn die Treffer zu ähnlich oder zu schwach sind. Probiere es mit einem neuen Ticket aus.",
+                "“VPN und Drucker” points to two teams. Ticket Lens compares German requests with 64 examples and defers weak or close matches. Try creating a ticket.",
               )}
             </p>
             <a href="https://github.com/mustidon/ticket-lens">
@@ -564,16 +658,9 @@ function App() {
         )}
         <footer>
           {remote ? (
-            <label>
-              <ShieldCheck size={16} />
-              {t("Bearbeitungsschlüssel", "Editor key")}{" "}
-              <input
-                type="password"
-                autoComplete="off"
-                value={token}
-                onChange={(e) => auth(e.target.value)}
-              />
-            </label>
+            <span>
+              PostgreSQL · {t("Gemeinsame Warteschlange", "Shared queue")}
+            </span>
           ) : (
             <>
               <span>
@@ -665,6 +752,19 @@ function App() {
             )}
             {edit.text.trim() && (
               <aside>
+                {edit.text.trim() !== summary(edit.text) && (
+                  <blockquote>
+                    <strong>
+                      {t(
+                        "Kurzfassung · Originalsatz",
+                        "Summary · original sentence",
+                      )}
+                    </strong>
+                    <br />
+                    {summary(edit.text)}
+                  </blockquote>
+                )}
+
                 <strong>
                   {t("Vorschlag", "Suggestion")}:{" "}
                   {name(result.team || "Review")}
@@ -673,12 +773,16 @@ function App() {
                   {(result.reason
                     ? t(
                         result.reason,
-                        result.ranking[0].score < 0.3
-                          ? "No close match."
-                          : "Two teams are too close.",
+                        result.reason.startsWith("Mögliche")
+                          ? "Possible all-clear. Please review."
+                          : result.ranking[0].score < 0.3
+                            ? "No close match."
+                            : "Two teams are too close.",
                       )
                     : null) ||
-                    t("Ähnlichster Fall: ", "Closest match: ") +
+                    (result.model === "character"
+                      ? t("Wortbestandteile: ", "Character match: ")
+                      : t("Ähnlichster Fall: ", "Closest match: ")) +
                       result.ranking[0].example}
                 </p>
                 {result.ranking.slice(0, 2).map((x) => (

@@ -1,4 +1,4 @@
-# Ticket Lens 2.0 · IT service desk
+# Ticket Lens 2.1 · IT service desk
 
 **[Open the interactive dashboard](https://mustidon.github.io/ticket-lens/)** · [Original classifier](https://mustidon.github.io/ticket-lens/classic.html) · [v1 snapshot](https://github.com/mustidon/ticket-lens/tree/archive/v1.0)
 
@@ -14,15 +14,22 @@ Who should handle “VPN und Drucker”? An automated guess can send a ticket to
 
 The sample queue contains 78 synthetic tickets. The chart counts arrivals by local calendar day; team and status totals cover the entire queue. High priority counts unresolved tickets only. Priorities are editable keyword suggestions, **not** predictions. The model understands German examples only.
 
+### New in 2.1
+
+- **Analyse / Analytics** compares arrivals in the last seven calendar days (including today) against the preceding seven. The resolved share uses all tickets. The 48-hour column counts unresolved tickets from creation, not SLA violations. Select a team or export only totals as CSV.
+- **Summary:** for multi-sentence requests the desk extracts one sentence using incident terms and length, preserving the original wording. It is not generative AI. Try “Guten Morgen! Seit gestern startet mein Laptop nicht. Danke!”
+- **Routing:** the demo now tries 3–5 character fragments on weak word matches, requiring at least five matching fragments and the same similarity and margin gates. Try “Druckerproblem”. Close word votes are never overridden. A limited phrase check sends “Kein Problem mit dem Drucker” for review. The browser and Python feature weights differ.
+- **Shared desk:** [account configuration and deployment](DEPLOY.md). Individual viewer/editor keys replace the local shared key when configured.
+
 ### Two modes, one React + TypeScript UI
 
 | | GitHub Pages | Local Docker stack |
 |---|---|---|
 | Data | Browser localStorage, resettable | Empty PostgreSQL queue, named volume |
-| Access | Viewer toggle for demonstration | Read locally; writes require a bearer key |
-| Suggestion | Bundled word model | Same UI model; separate hybrid scikit-learn experiment via /predict |
+| Access | Viewer toggle for demonstration | Named viewer/editor keys or local guest mode |
+| Suggestion | Word + character fallback | Same UI model; separate hybrid scikit-learn experiment via /predict |
 
-**Local stack:** Set `DESK_KEY` to a private random value in your shell. Run `docker compose up --build --wait`, then open [the desk](http://127.0.0.1:8000/desk/) and enter that value in the footer to edit. Without a key the queue is read-only. Refresh to see other editors’ changes. Use fictional data only: the local database stores the ticket text, readers need no login, and the key is shared, not per-user identity. Keep this prototype on localhost. No employee or customer data.
+**Local stack:** Set `DESK_KEY` to a private random value in your shell. Run `docker compose up --build --wait`, then open [the desk](http://127.0.0.1:8000/desk/) and enter that value in the footer to edit. In default local mode without a key the queue is read-only. Refresh to see other editors’ changes. Use fictional data only: the local database stores the ticket text, readers need no login, and the key is shared, not per-user identity. Keep this prototype on localhost. No employee or customer data.
 
 **Development:** Node 22, `npm ci`, `npm test`, `npm run build`. Open index.html with desk.js and desk.css beside it. Edit src/ and rebuild before committing; the generated assets let Pages serve the app without a separate build service. Run Python tests as below. Set TEST_DATABASE_URL only to a disposable PostgreSQL instance to include the concurrent-edit test.
 
@@ -43,7 +50,7 @@ The sample queue contains 78 synthetic tickets. The chart counts arrivals by loc
 
 ## Browser architecture
 
-1. [classifier.js](classifier.js) fits an in-memory nearest-neighbor model to 32 synthetic tickets, eight per team. It normalizes German text and weights unique terms using smoothed inverse document frequency.
+1. [classifier.js](classifier.js) fits an in-memory nearest-neighbor model to 64 synthetic tickets, sixteen per team. It normalizes German text and weights unique terms using smoothed inverse document frequency.
 2. Each query is compared to all examples using cosine similarity. Unseen terms increase the query norm but add no matching evidence. Each team gets its best example's score.
 3. The classifier abstains if the top score is below 0.30 or the gap to the runner-up is below 0.14. These are demonstration thresholds, not calibrated probabilities.
 4. [classic.html](classic.html) displays the ranking and matching words or asks for more information. No tickets are stored or submitted.
@@ -52,7 +59,7 @@ The sample queue contains 78 synthetic tickets. The chart counts arrivals by loc
 
 Run `node --test classifier.test.js` with Node.js 20+; no package installation required. [Tests](classifier.test.js) cover routing, abstention, ties, normalization and explanations.
 
-The fixtures are regression cases, not an independent accuracy benchmark. The model cannot infer negation or reliably handle synonyms. For example, “Kein Problem mit dem Drucker” can still suggest Hardware. Before using real tickets, evaluate on independently labeled data and report both the fraction routed and the error rate among routed tickets.
+The fixtures are regression cases, not an independent accuracy benchmark. The all-clear guard recognizes only a few explicit phrases; it cannot reliably interpret negation or sarcasm. Before using real tickets, evaluate on independently labeled data and report both the fraction routed and the error rate among routed tickets.
 
 Developed with assistance from OpenAI Codex. All ticket examples are fictional.
 
@@ -92,4 +99,5 @@ Run `python -m unittest -v` and `python evaluate.py`. The latter compares decisi
 | Hybrid | 15 | 0 | 5 |
 
 One valid request still goes to review. These examples informed the fallback design, so the results are diagnostic, not an estimate of accuracy on new tickets.
+
 

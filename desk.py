@@ -1,6 +1,7 @@
 """Local-only shared desk. Keep ticket content separate from anonymous feedback."""
 from pathlib import Path
 import os
+import json
 import secrets
 from contextlib import contextmanager
 from typing import Literal
@@ -37,10 +38,45 @@ def connection():
         yield db
 
 
+def identify(value):
+    """Server-provisioned identities. Invalid configurations fail closed."""
+    config = os.getenv("DESK_USERS")
+    if os.getenv("REQUIRE_ACCOUNTS") == "1" and not config:
+        raise HTTPException(503, "Configure accounts before serving")
+    if not config:
+        key = os.getenv("DESK_KEY")
+        if key and secrets.compare_digest((value or "").encode(), ("Bearer " + key).encode()):
+            return {"name": "Local", "role": "editor"}
+        return {"name": "Guest", "role": "viewer"}
+    try:
+        accounts = json.loads(config)
+        if not isinstance(accounts, dict):
+            raise ValueError
+        used = set()
+        identity = None
+        for name, account in accounts.items():
+            key, role = account["key"], account["role"]
+            if (not isinstance(key, str) or not key.isascii() or not key.isalnum()
+                    or len(key) < 32 or key in used or role not in ("viewer", "editor")):
+                raise ValueError
+            used.add(key)
+            if secrets.compare_digest((value or "").encode(), ("Bearer " + key).encode()):
+                identity = {"name": name, "role": role}
+    except (ValueError, KeyError, TypeError):
+        raise HTTPException(503, "Invalid account configuration") from None
+    if identity is None:
+        raise HTTPException(401, "Account key required")
+    return identity
+
+
 def authorize(value):
-    key = os.getenv("DESK_KEY")
-    if not key or not secrets.compare_digest((value or "").encode(), ("Bearer " + key).encode()):
+    if identify(value)["role"] != "editor":
         raise HTTPException(403, "Editor key required")
+
+
+@router.get("/session")
+def session(authorization: str | None = Header(None)):
+    return identify(authorization)
 
 
 @router.get("/desk/")
@@ -54,7 +90,8 @@ def assets(asset: Literal["desk.js", "desk.css"]):
 
 
 @router.get("/tickets")
-def all_tickets():
+def all_tickets(authorization: str | None = Header(None)):
+    identify(authorization)
     with connection() as db:
         return db.execute("SELECT * FROM tickets ORDER BY id DESC").fetchall()
 

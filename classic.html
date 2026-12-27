@@ -56,7 +56,7 @@ a{color:#344aca}
 <small>Textähnlichkeit je Team</small><div id="bars"></div><aside id="evidence"></aside>
 </section></div>
 <details><summary>Wie kommt die Empfehlung zustande?</summary>
-<p>Ticket Lens vergleicht deine Wörter mit 32 erfundenen Tickets. Seltene Begriffe zählen stärker. Pro Team zählt der ähnlichste Fall. Die Balken zeigen Textähnlichkeit, keine Wahrscheinlichkeit.</p>
+<p>Ticket Lens vergleicht deine Wörter mit 64 erfundenen Tickets. Seltene Begriffe zählen stärker. Pro Team zählt der ähnlichste Fall. Die Balken zeigen Textähnlichkeit, keine Wahrscheinlichkeit.</p>
 <p>Unter 30 % Ähnlichkeit oder bei weniger als 14 Prozentpunkten Abstand zum zweiten Team bleibt die Entscheidung offen. Das Modell erkennt keine Verneinungen und kann bei unbekannten Formulierungen falsch liegen.</p></details>
 <footer>Ticket Lens · TF-IDF + 1-NN<a href="https://github.com/mustidon/ticket-lens">Quellcode auf GitHub ↗</a></footer>
 </main>
@@ -80,7 +80,7 @@ function render(analyze) {
   const best = ranking[0];
   el("team").textContent = team || "Manuell prüfen";
   if (!team) el("team").style.color = "#975100";
-  el("why").textContent = reason || "Gemeinsame Begriffe: " + best.matches.join(", ");
+  el("why").textContent = reason || (best.matches.length ? "Gemeinsame Begriffe: " + best.matches.join(", ") : "Treffer über Wortbestandteile");
   for (const result of ranking) {
     const row = document.createElement("div");
     row.className = "bar";

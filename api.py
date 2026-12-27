@@ -1,4 +1,4 @@
-"""Experimental German ticket routing. No ticket text is persisted."""
+"""Routing and anonymous feedback; the separate desk persists ticket text."""
 import json
 import os
 import re
@@ -8,8 +8,8 @@ from uuid import UUID
 import unicodedata
 from pathlib import Path
 
-from desk import router
-from fastapi import FastAPI, HTTPException
+from desk import router, identify, authorize
+from fastapi import FastAPI, HTTPException, Header
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from sklearn.feature_extraction.text import TfidfVectorizer
 from typing import Annotated
@@ -55,13 +55,15 @@ class Ticket(BaseModel):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
-app = FastAPI(title="Ticket Lens", version="2.0")
+app = FastAPI(title="Ticket Lens", version="2.1")
 app.include_router(router)
 
 
 def route(text):
     # A longer word can dominate character matching. Never override a close vote.
     result = words.predict(text)
+    if re.search(r"\b(?:kein(?:e|en)? (?:problem|fehler|störung)|funktioniert wieder|nicht mehr betroffen)\b", text, re.I):
+        return {**result, "team": None, "review_reason": "negation", "model": "word"}
     if result["review_reason"] == "weak_match":
         return {**characters.predict(text), "model": "character"}
     return {**result, "model": "word"}
@@ -93,8 +95,10 @@ def database():
 
 
 @app.put("/feedback/{review_id}")
-def review(review_id: UUID, feedback: Feedback):
+def review(review_id: UUID, feedback: Feedback, authorization: str | None = Header(None)):
     """Reuse the same UUID to correct a review. Only routing metadata is stored."""
+    if os.getenv("DESK_USERS") or os.getenv("REQUIRE_ACCOUNTS") == "1":
+        authorize(authorization)
     if feedback.team not in DATA:
         raise HTTPException(422, detail={"allowed_teams": list(DATA)})
     result = route(feedback.text)
@@ -107,8 +111,9 @@ def review(review_id: UUID, feedback: Feedback):
 
 
 @app.get("/feedback/stats")
-def stats():
+def stats(authorization: str | None = Header(None)):
     """Counts for reviewed examples only, not a model accuracy estimate."""
+    identify(authorization)
     with database() as db:
         row = db.execute("""SELECT COUNT(*), COUNT(*) FILTER (WHERE suggested = selected),
             COUNT(*) FILTER (WHERE suggested <> selected),

@@ -547,3 +547,119 @@ form .primary {
     gap: 4px;
   }
 }
+
+.insights table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+.insights td,
+.insights th {
+  padding: 16px 10px;
+  text-align: right;
+  border-bottom: 1px solid #e0e7eb;
+  font-variant-numeric: tabular-nums;
+}
+.insights th:first-child {
+  text-align: left;
+}
+.insights p {
+  color: #506078;
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  background: #eff8f6;
+  padding: 22px;
+  border-radius: 12px;
+  margin: 20px 0;
+}
+blockquote {
+  margin: 0 0 12px;
+  border-bottom: 1px solid #b5dacf;
+  padding: 0 0 12px;
+}
+aside,
+blockquote {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media (max-width: 650px) {
+  nav {
+    gap: 0;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+  .numbers {
+    grid-template-columns: 1fr 1fr;
+    padding: 12px;
+    font-size: 13px;
+  }
+  .insights {
+    min-width: 0;
+  }
+  .insights td,
+  .insights th {
+    padding: 12px 6px;
+  }
+  .insights th:first-child {
+    position: sticky;
+    left: 0;
+    background: white;
+  }
+}
+.account,
+.account form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.account {
+  margin-top: 16px;
+  padding: 12px;
+}
+.account button {
+  font-weight: bold;
+  color: #06796c;
+}
+
+@media (max-width: 600px) {
+  .insights thead {
+    display: none;
+  }
+  .insights table,
+  .insights tbody {
+    display: block;
+  }
+  .insights tr {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 13px 0;
+    border-bottom: 1px solid #dfe6ee;
+  }
+  .insights td,
+  .insights th:first-child {
+    padding: 0;
+    text-align: left;
+    border: none;
+  }
+  .insights th:first-child {
+    grid-column: 1/-1;
+  }
+  .insights td:before {
+    display: block;
+    content: attr(data-label);
+    font-size: 12px;
+    color: #51647b;
+  }
+  .insights td {
+    font-weight: 600;
+  }
+  .numbers {
+    padding: 10px;
+    font-size: 12px;
+  }
+}

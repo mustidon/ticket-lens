@@ -7,7 +7,15 @@
     "MFA Code kommt nicht an",
     "Zugriff auf Ordner verweigert Berechtigung fehlt",
     "Konto entsperren",
-    "Authentifizierung mit neuem Handy schlägt fehl"
+    "Authentifizierung mit neuem Handy schlägt fehl",
+    "Kennwort ändern",
+    "Benutzerkonto deaktiviert",
+    "Zweiter Faktor verloren",
+    "Kein Zugriff auf Freigabe",
+    "Passwort abgelaufen",
+    "Anmeldeversuch fehlgeschlagen",
+    "Benutzerrechte erweitern",
+    "Zugang zum Portal blockiert"
   ],
   "Netzwerk": [
     "VPN Verbindung bricht ständig ab",
@@ -17,7 +25,15 @@
     "LAN Kabel ohne Verbindung",
     "VPN Tunnel getrennt",
     "WLAN Empfang schlecht im Büro",
-    "Internet fällt aus"
+    "Internet fällt aus",
+    "Funknetz unterbrochen",
+    "Router offline",
+    "DNS Auflösung gestört",
+    "Paketverlust im Firmennetz",
+    "Netzwerkkabel getrennt",
+    "WLAN fällt aus",
+    "Verbindungsaufbau zum VPN scheitert",
+    "Internetausfall am Standort"
   ],
   "Hardware": [
     "Monitor bleibt schwarz",
@@ -27,7 +43,15 @@
     "Maus defekt",
     "Bildschirm flackert",
     "Akku lädt nicht mehr",
-    "Headset Mikrofon ohne Ton"
+    "Headset Mikrofon ohne Ton",
+    "Notebook überhitzt",
+    "Dockingstation defekt",
+    "Scanner wird nicht erkannt",
+    "Drucker Papierstau",
+    "Webcam liefert kein Bild",
+    "Bildschirm zeigt Streifen",
+    "Netzteil wird heiß",
+    "Touchpad reagiert verzögert"
   ],
   "Software": [
     "Excel stürzt beim Öffnen ab",
@@ -37,6 +61,14 @@
     "Update lässt sich nicht installieren",
     "Software Lizenz abgelaufen",
     "Programm reagiert nicht",
-    "App zeigt Fehlermeldung"
+    "App zeigt Fehlermeldung",
+    "Browser friert ein",
+    "SAP Transaktion abgebrochen",
+    "Kalender synchronisiert nicht",
+    "Programm Installation fehlgeschlagen",
+    "Excel Datei beschädigt",
+    "Outlook Postfach leer",
+    "Anwendung beendet sich unerwartet",
+    "PDF Reader stürzt ab"
   ]
 }
