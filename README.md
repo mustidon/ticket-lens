@@ -21,6 +21,8 @@ The sample queue contains 78 synthetic tickets. The chart counts arrivals by loc
 - **Routing:** the demo now tries 3–5 character fragments on weak word matches, requiring at least five matching fragments and the same similarity and margin gates. Try “Druckerproblem”. Close word votes are never overridden. A limited phrase check sends “Kein Problem mit dem Drucker” for review. The browser and Python feature weights differ.
 - **Shared desk:** [account configuration and deployment](DEPLOY.md). Individual viewer/editor keys replace the local shared key when configured.
 
+![Queue breakdown by team, unresolved age and priority](analytics.jpg)
+
 ### Two modes, one React + TypeScript UI
 
 | | GitHub Pages | Local Docker stack |
@@ -29,7 +31,7 @@ The sample queue contains 78 synthetic tickets. The chart counts arrivals by loc
 | Access | Viewer toggle for demonstration | Named viewer/editor keys or local guest mode |
 | Suggestion | Word + character fallback | Same UI model; separate hybrid scikit-learn experiment via /predict |
 
-**Local stack:** Set `DESK_KEY` to a private random value in your shell. Run `docker compose up --build --wait`, then open [the desk](http://127.0.0.1:8000/desk/) and enter that value in the footer to edit. In default local mode without a key the queue is read-only. Refresh to see other editors’ changes. Use fictional data only: the local database stores the ticket text, readers need no login, and the key is shared, not per-user identity. Keep this prototype on localhost. No employee or customer data.
+**Local stack:** Set `DESK_KEY` to a private random value in your shell. Run `docker compose up --build --wait`, then open [the desk](http://127.0.0.1:8000/desk/) and enter that value in the sign-in bar above the dashboard to edit. In default local mode without a key the queue is read-only. Refresh to see other editors’ changes. In this default local mode use fictional data only: the local database stores the ticket text, readers need no login, and the key is shared, not per-user identity. Keep this prototype on localhost. No employee or customer data.
 
 **Development:** Node 22, `npm ci`, `npm test`, `npm run build`. Open index.html with desk.js and desk.css beside it. Edit src/ and rebuild before committing; the generated assets let Pages serve the app without a separate build service. Run Python tests as below. Set TEST_DATABASE_URL only to a disposable PostgreSQL instance to include the concurrent-edit test.
 
