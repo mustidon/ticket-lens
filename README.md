@@ -4,6 +4,8 @@
 
 Who should handle “VPN und Drucker”? An automated guess can send a ticket to the wrong queue. This prototype shows the two closest teams and defers the decision when the evidence is weak or conflicting.
 
+[![Ticket Lens dashboard with incoming ticket trend, team distribution and latest requests](dashboard.jpg)](https://mustidon.github.io/ticket-lens/)
+
 ### Try it in a minute
 
 1. Select **Neues Ticket** → **VPN und Drucker**. Compare the similarity scores. The request stays in **Prüfung**.
